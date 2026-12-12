@@ -1,0 +1,73 @@
+--- a/src/main.tsx
++++ b/src/main.tsx
+@@ -1,10 +1,13 @@
+ import {
+   Action,
+   ActionPanel,
++  Clipboard,
+   Color,
+   Grid,
+   Icon,
+   showHUD,
++  showToast,
++  Toast,
+   type Image,
+ } from "@vicinae/api";
+ import { useMemo, useState } from "react";
+@@ -32,10 +35,12 @@
+ function IconActions({
+   icon,
+   onCopy,
++  onCopyKeepOpen,
+   onClearRecent,
+ }: {
+   icon: IconEntry;
+   onCopy: (copyType: CopyType) => void;
++  onCopyKeepOpen: (copyType: CopyType) => void;
+   onClearRecent?: () => void;
+ }) {
+   return (
+@@ -48,6 +53,15 @@
+           onCopy={() => onCopy("glyph")}
+           shortcut={{ modifiers: ["cmd"], key: "c" }}
+         />
++        <Action
++          title="Copy glyph (keep open)"
++          icon={Icon.CopyClipboard}
++          shortcut={{ modifiers: ["cmd"], key: "return" }}
++          onAction={async () => {
++            await Clipboard.copy(icon.char);
++            onCopyKeepOpen("glyph");
++          }}
++        />
+         <Action.CopyToClipboard
+           title="Copy Nerd Font name"
+           content={icon.nerdFontId}
+@@ -124,6 +138,17 @@
+     await showHUD(`Copied ${copyType}: ${icon.displayName}`);
+   };
+ 
++  const handleCopyIconKeepOpen = async (
++    icon: IconEntry,
++    copyType: CopyType,
++  ) => {
++    addRecent(icon);
++    await showToast({
++      style: Toast.Style.Success,
++      title: `Copied ${copyType}: ${icon.displayName}`,
++    });
++  };
++
+   return (
+     <Grid
+       columns={8}
+@@ -199,6 +224,9 @@
+                   onCopy={(copyType) => {
+                     void handleCopyIcon(icon, copyType);
+                   }}
++                  onCopyKeepOpen={(copyType) => {
++                    void handleCopyIconKeepOpen(icon, copyType);
++                  }}
+                   onClearRecent={
+                     recentIcons.length > 0 ? clearRecent : undefined
+                   }

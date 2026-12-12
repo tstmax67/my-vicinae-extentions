@@ -1,0 +1,150 @@
+{
+  "$schema": "https://raw.githubusercontent.com/vicinaehq/vicinae/refs/heads/main/extra/schemas/extension.json",
+  "name": "my-extension",
+  "title": "My extension",
+  "description": "My vicinae extension",
+  "categories": [],
+  "license": "MIT",
+  "author": "tstmax67",
+  "contributors": [],
+  "pastContributors": [],
+  "icon": "extension.png",
+  "platforms": ["Linux"],
+  "commands": [
+    {
+      "name": "nhentai",
+      "title": "Read nhentai",
+      "description": "View saved nhentai list",
+      "icon": "nhentai.png",
+      "mode": "view",
+      "preferences": [
+        {
+          "name": "objectFile",
+          "title": "Object File",
+          "description": "Object file to load nhentai  metadata from",
+          "type": "file",
+          "required": true
+        },
+        {
+          "name": "cacheDir",
+          "title": "Cache directory",
+          "description": "Directory to store nhentai thumbnails",
+          "type": "directory",
+          "required": true
+        },
+        {
+          "name": "fetcherScript",
+          "title": "Fetcher script",
+          "description": "Script to fetch nhentai metadata",
+          "type": "file",
+          "required": true
+        }
+      ]
+    },
+    {
+      "name": "accounts",
+      "title": "Accounts",
+      "description": "View accounts details",
+      "mode": "view",
+      "preferences": [
+        {
+          "name": "accountsFile",
+          "title": "Accounts File",
+          "description": "Accounts file to load data from",
+          "type": "file",
+          "required": true
+        }
+      ]
+    },
+    {
+      "name": "fd-search",
+      "title": "Fd file Search",
+      "subtitle": "Search entire filesystem",
+      "description": "Fast file search using fd",
+      "icon": "fd-search.png",
+      "mode": "view",
+      "entrypoint": "src/fd-search.tsx",
+      "preferences": [
+        {
+          "name": "reindexAfterMinutes",
+          "type": "textfield",
+          "title": "Reindex After (Minutes)",
+          "description": "Rebuild the index when opening the extension if the current index is older than this many minutes. Values are clamped between 0.5 and 20.",
+          "default": "5",
+          "required": false
+        },
+        {
+          "name": "maxResults",
+          "type": "textfield",
+          "title": "Max Results",
+          "description": "Maximum number of search results to display. Values are clamped between 10 and 100.",
+          "default": "25",
+          "required": false
+        },
+        {
+          "name": "configFile",
+          "type": "file",
+          "title": "Config File",
+          "description": "Required. Path to a JSON file (~/ allowed) describing what to index.",
+          "required": true
+        },
+        {
+          "name": "showFilesFirst",
+          "type": "checkbox",
+          "title": "Sort Order",
+          "label": "Show files before folders",
+          "description": "List files before folders in search results and in the folder contents preview. When disabled, results are ordered purely by relevance.",
+          "default": true,
+          "required": false
+        },
+        {
+          "name": "animatedVideoPreview",
+          "type": "checkbox",
+          "title": "Video Preview",
+          "label": "Animated GIF preview for videos",
+          "description": "Show a short animated GIF (generated with ffmpeg) for the selected video. A still frame is always shown first. Disable to only show the still frame.",
+          "default": true,
+          "required": false
+        },
+        {
+          "name": "gifWidth",
+          "type": "textfield",
+          "title": "GIF Width (px)",
+          "description": "Width in pixels of the animated video preview GIF; height keeps the aspect ratio. Values are clamped between 120 and 960.",
+          "default": "320",
+          "required": false
+        },
+        {
+          "name": "gifFrameRate",
+          "type": "textfield",
+          "title": "GIF Frame Rate (fps)",
+          "description": "Frames per second of the animated video preview GIF. Values are clamped between 1 and 30.",
+          "default": "10",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "nerdfont-search",
+      "title": "Nerdfont search",
+      "description": "search nerdfont icons",
+      "icon": "nerdfont-search.png",
+      "mode": "view"
+    }
+  ],
+  "scripts": {
+    "build": "vici build",
+    "dev": "vici develop",
+    "format": "biome format --write src",
+    "lint": "vici lint"
+  },
+  "dependencies": {
+    "@vicinae/api": "^0.30.1",
+    "fuse.js": "^7.1.0",
+    "zod": "^4.3.6"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.2",
+    "@biomejs/biome": "2.3.2"
+  }
+}
