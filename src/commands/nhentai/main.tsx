@@ -1,14 +1,17 @@
 import {
   Action,
   ActionPanel,
+  Alert,
   closeMainWindow,
+  confirmAlert,
+  Icon,
   getPreferenceValues,
   List,
   showToast,
   Toast,
 } from "@vicinae/api";
 import { existsSync, statSync } from "node:fs";
-import { readFile, stat } from "node:fs/promises";
+import { readFile, rename, stat, writeFile } from "node:fs/promises";
 import { memo, useDeferredValue, useEffect, useMemo, useState } from "react";
 import { runCmdDetached } from "../../lib/cmdAction";
 import { buildIndex, search } from "./lib/search";
@@ -92,6 +95,57 @@ async function loadRecords(path: string): Promise<Entry[]> {
   return records;
 }
 
+// Remove the block (blank-line separated) whose `id:` matches, leaving every
+// other line of the file untouched. Returns null if no block matched.
+function removeEntryFromContent(content: string, targetId: string): string | null {
+  const lines = content.split("\n");
+  let blockStart = 0;
+  for (let i = 0; i <= lines.length; i++) {
+    if (i < lines.length && lines[i].trim() !== "") continue;
+    // block is lines[blockStart, i)
+    for (let j = blockStart; j < i; j++) {
+      const line = lines[j].trim();
+      const colon = line.indexOf(":");
+      if (
+        colon !== -1 &&
+        line.slice(0, colon).trim() === "id" &&
+        line.slice(colon + 1).trim() === targetId
+      ) {
+        // drop the block plus ALL blank lines that follow it
+        let removeEnd = i;
+        while (removeEnd < lines.length && lines[removeEnd].trim() === "") {
+          removeEnd++;
+        }
+        // last block in the file: drop the blank lines before it instead,
+        // but keep a single trailing newline
+        let removeStart = blockStart;
+        if (removeEnd >= lines.length) {
+          while (removeStart > 0 && lines[removeStart - 1].trim() === "") {
+            removeStart--;
+          }
+          lines.splice(removeStart, removeEnd - removeStart, "");
+        } else {
+          lines.splice(removeStart, removeEnd - removeStart);
+        }
+        return lines.join("\n");
+      }
+    }
+    blockStart = i + 1;
+  }
+  return null;
+}
+
+async function deleteEntry(path: string, id: string): Promise<boolean> {
+  const content = await readFile(path, "utf8");
+  const updated = removeEntryFromContent(content, id);
+  if (updated === null) return false;
+  const tmp = `${path}.tmp`;
+  await writeFile(tmp, updated, "utf8");
+  await rename(tmp, path); // atomic replace
+  cache = null; // force re-parse next load
+  return true;
+}
+
 /* ---------- detail (only rendered for the selected item) ---------- */
 
 const ItemDetail = memo(function ItemDetail({
@@ -167,6 +221,36 @@ export default function Command() {
     };
   }, [objectFile]);
 
+  const handleDelete = async (item: Entry) => {
+    const confirmed = await confirmAlert({
+      title: `Delete ${item.id}?`,
+      message: item.name || undefined,
+      primaryAction: {
+        title: "Delete",
+        style: Alert.ActionStyle.Destructive,
+      },
+    });
+    if (!confirmed) return;
+    try {
+      const removed = await deleteEntry(objectFile, item.id);
+      if (!removed) {
+        await showToast({
+          style: Toast.Style.Failure,
+          title: "Entry not found in object file",
+        });
+        return;
+      }
+      setRecords((prev) => prev.filter((r) => r.id !== item.id));
+      await showToast({ style: Toast.Style.Success, title: `Deleted ${item.id}` });
+    } catch (error) {
+      await showToast({
+        style: Toast.Style.Failure,
+        title: "Failed to delete entry",
+        message: error instanceof Error ? error.message : String(error),
+      });
+    }
+  };
+
   return (
     <List
       isLoading={isLoading}
@@ -215,6 +299,13 @@ export default function Command() {
                 />
                 <Action.CopyToClipboard title="Copy URL" content={url} />
                 <Action.CopyToClipboard title="Copy Code" content={item.id} />
+                <Action
+                  title="Delete entry"
+                  icon={Icon.Trash}
+                  style={Action.Style.Destructive}
+                  shortcut={{ modifiers: ["ctrl"], key: "x" }}
+                  onAction={() => handleDelete(item)}
+                />
               </ActionPanel>
             }
             detail={

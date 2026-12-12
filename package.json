@@ -16,6 +16,7 @@
       "title": "Read nhentai",
       "description": "View saved nhentai list",
       "icon": "nhentai.png",
+      "keywords": ["hentai"],
       "mode": "view",
       "preferences": [
         {
@@ -62,6 +63,7 @@
       "subtitle": "Search entire filesystem",
       "description": "Fast file search using fd",
       "icon": "fd-search.png",
+      "keywords": ["files", "folder", "file"],
       "mode": "view",
       "entrypoint": "src/fd-search.tsx",
       "preferences": [
