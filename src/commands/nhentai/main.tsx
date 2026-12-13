@@ -159,20 +159,14 @@ const ItemDetail = memo(function ItemDetail({
 }) {
   return (
     <List.Item.Detail
-      markdown={
-        hasCacheDir && item.image !== ""
-          ? `![${item.name}](${cacheDir}/${item.id}.webp)`
-          : item.name
-      }
-      metadata={
-        <List.Item.Detail.Metadata>
-          <List.Item.Detail.Metadata.TagList title="Tags">
-            {item.tags.map((tag) => (
-              <List.Item.Detail.Metadata.TagList.Item key={tag} text={tag} />
-            ))}
-          </List.Item.Detail.Metadata.TagList>
-        </List.Item.Detail.Metadata>
-      }
+    markdown={
+      (hasCacheDir && item.image !== ""
+        ? `![${item.name}](${cacheDir}/${item.id}.webp)\n\n`
+        : "") +
+          `| **Title** | ${item.name} |
+          |:--|:--|
+          | **Tags** | ${item.tags.map((tag) => `\`${tag}\``).join(" • ")} |`
+    }
     />
   );
 });
